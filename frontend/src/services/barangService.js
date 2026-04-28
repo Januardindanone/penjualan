@@ -1,7 +1,9 @@
 import request from "./apiClient";
 
-export function getBarang() {
-  return request("/barang").then((res) => res.data || []);
+export function getBarang(offset = 0, limit = 25) {
+  return request(`/barang?offset=${offset}&limit=${limit}`).then(
+    (res) => res.data || [],
+  );
 }
 
 export function addBarang(data) {

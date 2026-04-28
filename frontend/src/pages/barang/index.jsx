@@ -1,8 +1,9 @@
-import { useState } from "preact/hooks";
+import { useState, useEffect, useRef } from "preact/hooks";
 
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Toast from "../../components/ui/Toast";
+import ConfirmAction from "../../components/form/ConfirmAction";
 
 import BarangTable from "./BarangTable";
 import BarangForm from "./BarangForm";
@@ -11,20 +12,48 @@ import HargaSpesialModal from "./HargaSpesialModal";
 import { useBarang } from "./useBarang";
 
 export default function Barang() {
-  const { dataBarang, tambah, update, hapus } = useBarang();
+  const { dataBarang, fetchMore, loading, hasMore, tambah, update, hapus } =
+    useBarang();
+
+  const loaderRef = useRef(null);
 
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
   const [searchText, setSearchText] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(null);
 
   const showToast = (message, type) => {
     setToast({ message, type });
   };
 
-  // 🔍 Filter data (fitur search)
+  // 🔍 filter (sementara frontend)
   const filteredData = dataBarang.filter((item) =>
     item.nama.toLowerCase().includes(searchText.toLowerCase()),
   );
+
+  // 🔥 FIX: pakai Intersection Observer (BUKAN scroll event)
+  useEffect(() => {
+    if (!loaderRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+
+        if (entry.isIntersecting && hasMore && !loading) {
+          fetchMore();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "100px",
+        threshold: 0,
+      },
+    );
+
+    observer.observe(loaderRef.current);
+
+    return () => observer.disconnect();
+  }, [hasMore, loading]);
 
   return (
     <div>
@@ -49,16 +78,24 @@ export default function Barang() {
       <BarangTable
         data={filteredData}
         onEdit={(item) => setModal({ type: "edit", item })}
-        onDelete={async (item) => {
-          await hapus(item.id);
-          showToast(`Berhasil menghapus ${item.nama}`, "success");
-        }}
+        onDelete={(item) => setConfirmDelete(item)}
         onHarga={(item) => setModal({ type: "harga", item })}
       />
 
+      {/* 🔥 SENTINEL (trigger load) */}
+      <div ref={loaderRef} className="h-10" />
+
+      {/* 🔥 LOADING */}
+      {loading && <p className="text-center text-gray-400 mt-2">Loading...</p>}
+
+      {!hasMore && (
+        <p className="text-center text-gray-300 text-sm mt-2">
+          Semua data sudah dimuat
+        </p>
+      )}
+
       {/* 🔥 MODAL */}
       <Modal open={!!modal} onClose={() => setModal(null)}>
-        {/* Tambah */}
         {modal === "add" && (
           <BarangForm
             onSubmit={async (data) => {
@@ -70,7 +107,6 @@ export default function Barang() {
           />
         )}
 
-        {/* Edit */}
         {modal?.type === "edit" && (
           <BarangForm
             initial={modal.item}
@@ -83,7 +119,6 @@ export default function Barang() {
           />
         )}
 
-        {/* Harga Spesial */}
         {modal?.type === "harga" && (
           <HargaSpesialModal
             barang={modal.item}
@@ -91,6 +126,20 @@ export default function Barang() {
           />
         )}
       </Modal>
+
+      {/* 🔥 CONFIRM DELETE */}
+      {confirmDelete && (
+        <ConfirmAction
+          name={confirmDelete.nama}
+          actionText="Hapus"
+          onConfirm={async () => {
+            await hapus(confirmDelete.id);
+            showToast(`Berhasil menghapus ${confirmDelete.nama}`, "success");
+            setConfirmDelete(null);
+          }}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      )}
 
       {/* 🔥 TOAST */}
       {toast && (

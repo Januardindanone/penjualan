@@ -19,10 +19,12 @@ Flight::route('GET /api/test', function () {
 // USER ROUTES (contoh)
 // ======================
 Flight::route('GET /api/barang', ['BarangController', 'index']);
-Flight::route('GET /api/users/@id', ['UserController', 'show']);
-Flight::route('POST /api/users', ['UserController', 'store']);
-Flight::route('PUT /api/users/@id', ['UserController', 'update']);
-Flight::route('DELETE /api/users/@id', ['UserController', 'delete']);
+Flight::route('POST /api/barang', ['BarangController', 'store']);
+Flight::route('DELETE /api/barang/@id', ['BarangController', 'delete']);
+Flight::route('PUT /api/barang/@id', ['BarangController', 'update']);
+Flight::route('GET /api/harga-spesial/@id_barang', ['HargaSpesialController', 'index']);
+Flight::route('POST /api/harga-spesial/@id_barang', ['HargaSpesialController', 'store']);
+Flight::route('DELETE /api/harga-spesial/@id', ['HargaSpesialController', 'delete']);
 
 
 // ======================
