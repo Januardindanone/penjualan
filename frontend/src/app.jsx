@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import TambahPenjualan from "./pages/TambahPenjualan";
 import Penjualan from "./pages/Penjualan";
 import Utang from "./pages/Utang";
-import Barang from "./pages/Barang";
+import Barang from "./pages/barang/index";
 
 import TabItem from "./components/ui/TabItem";
 
