@@ -1,0 +1,13 @@
+# backend
+/backend/vendor/
+/backend/.env
+/backend/.php-cs-fixer.cache
+/backend/.php-cs-fixer.dist.php
+
+# frontend
+/frontend/node_modules/
+/frontend/dist/
+
+# misc
+.env
+*.log
