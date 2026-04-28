@@ -1,20 +1,21 @@
-import { useState } from 'preact/hooks';
-import { login } from '../api';
-import Toast from '../components/Toast';
+import { useState } from "preact/hooks";
+
+import { login } from "../services/authService";
+import Toast from "../components/ui/Toast";
 
 export default function Login({ onLoginSuccess }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [toast, setToast] = useState(null);
   const showToast = (message, type) => setToast({ message, type });
 
   const handleLogin = async () => {
     try {
       await login(username, password);
-      showToast('Berhasil Login', 'success');
+      showToast("Berhasil Login", "success");
       onLoginSuccess();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
   };
 
@@ -44,7 +45,13 @@ export default function Login({ onLoginSuccess }) {
       >
         Login
       </button>
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }

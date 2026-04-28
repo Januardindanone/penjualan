@@ -1,11 +1,25 @@
-import { useState, useEffect } from 'preact/hooks';
-import Modal from '../components/Modal';
-import Button from '../components/Button';
-import Table from '../components/Table';
-import Toast from '../components/Toast';
-import ConfirmAction from '../components/ConfirmAction';
-import FormGeneric from '../components/FormGeneric';
-import { getBarang, addBarang, deleteBarang, updateBarang, getHargaSpesial, addHargaSpesial, deleteHargaSpesial} from '../api';
+import { useState, useEffect } from "preact/hooks";
+
+import Modal from "../components/ui/Modal";
+import Button from "../components/ui/Button";
+import Table from "../components/ui/Table";
+import Toast from "../components/ui/Toast";
+
+import ConfirmAction from "../components/form/ConfirmAction";
+import FormGeneric from "../components/form/FormGeneric";
+
+import {
+  getBarang,
+  addBarang,
+  updateBarang,
+  deleteBarang,
+} from "../services/barangService";
+
+import {
+  getHargaSpesial,
+  addHargaSpesial,
+  deleteHargaSpesial,
+} from "../services/hargaSpesialService";
 
 export default function Barang() {
   const [dataBarang, setDataBarang] = useState([]);
@@ -15,7 +29,7 @@ export default function Barang() {
   const [searchText, setSearchText] = useState("");
 
   const filteredDataBarang = dataBarang.filter((item) =>
-    item.nama.toLowerCase().includes(searchText.toLowerCase())
+    item.nama.toLowerCase().includes(searchText.toLowerCase()),
   );
 
   const showToast = (message, type) => setToast({ message, type });
@@ -26,7 +40,7 @@ export default function Barang() {
       setDataBarang(data);
     } catch (err) {
       console.error(err);
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
   };
 
@@ -40,10 +54,10 @@ export default function Barang() {
   const handleAddSubmit = async (formData) => {
     try {
       await addBarang(formData);
-      showToast('Berhasil menambah barang', 'success');
+      showToast("Berhasil menambah barang", "success");
       fetchDataBarang();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message, "error");
     }
     setModalOpen(false);
   };
@@ -63,8 +77,6 @@ export default function Barang() {
     setModalOpen(false);
   };
 
-
-
   // ---------------------------
   // 🔵 OPEN FORM: ADD
   // ---------------------------
@@ -74,17 +86,25 @@ export default function Barang() {
         autoFocusKey="nama"
         title="Tambah Barang"
         fields={[
-          { key: 'nama', label: 'Nama Barang', placeholder: 'Masukkan nama barang' },
-          { key: 'harga', label: 'Harga', type: 'number', placeholder: 'Masukkan harga' },
+          {
+            key: "nama",
+            label: "Nama Barang",
+            placeholder: "Masukkan nama barang",
+          },
+          {
+            key: "harga",
+            label: "Harga",
+            type: "number",
+            placeholder: "Masukkan harga",
+          },
         ]}
         initialValues={{}}
         onSubmit={handleAddSubmit}
         onClose={() => setModalOpen(false)}
-      />
+      />,
     );
     setModalOpen(true);
   };
-
 
   // ---------------------------
   // 🟡 OPEN FORM: EDIT
@@ -94,17 +114,16 @@ export default function Barang() {
       <FormGeneric
         title="Ubah Barang"
         fields={[
-          { key: 'nama', label: 'Nama Barang' },
-          { key: 'harga', label: 'Harga', type: 'number' },
+          { key: "nama", label: "Nama Barang" },
+          { key: "harga", label: "Harga", type: "number" },
         ]}
         initialValues={item}
-        onSubmit={(formData) => handleUpdateSubmit(item.id, formData)}  // ⬅ ITEM dibawa langsung
+        onSubmit={(formData) => handleUpdateSubmit(item.id, formData)} // ⬅ ITEM dibawa langsung
         onClose={() => setModalOpen(false)}
-      />
+      />,
     );
     setModalOpen(true);
   };
-
 
   // ---------------------------
   // 🔴 HAPUS BARANG
@@ -118,15 +137,15 @@ export default function Barang() {
         onConfirm={async () => {
           try {
             await deleteBarang(item.id);
-            showToast(`Berhasil menghapus ${item.nama}`, 'success');
+            showToast(`Berhasil menghapus ${item.nama}`, "success");
             fetchDataBarang();
           } catch (err) {
-            showToast(err.message, 'error');
+            showToast(err.message, "error");
           }
           setModalOpen(false);
         }}
         onCancel={() => setModalOpen(false)}
-      />
+      />,
     );
     setModalOpen(true);
   };
@@ -138,10 +157,10 @@ export default function Barang() {
   // ];
 
   const columns = [
-    { key: 'nama', label: 'Nama Barang' },
-    { 
-      key: 'harga', 
-      label: 'Harga',
+    { key: "nama", label: "Nama Barang" },
+    {
+      key: "harga",
+      label: "Harga",
       render: (row) => (
         <span
           class="text-blue-600 font-semibold cursor-pointer hover:underline"
@@ -149,14 +168,22 @@ export default function Barang() {
         >
           {row.harga}
         </span>
-      )
+      ),
     },
   ];
 
-
   const actions = [
-    { label: 'Ubah', onClick: (row) => bukaFormEdit(row), color: 'border-yellow-500 text-yellow-600 hover:bg-yellow-50 active:bg-yellow-400' },
-    { label: 'Hapus', onClick: (row) => handleHapusClick(row), color: 'border-red-500 text-red-600 hover:bg-red-50 active:bg-red-400' },
+    {
+      label: "Ubah",
+      onClick: (row) => bukaFormEdit(row),
+      color:
+        "border-yellow-500 text-yellow-600 hover:bg-yellow-50 active:bg-yellow-400",
+    },
+    {
+      label: "Hapus",
+      onClick: (row) => handleHapusClick(row),
+      color: "border-red-500 text-red-600 hover:bg-red-50 active:bg-red-400",
+    },
   ];
 
   const handleHapusHargaSpesial = (id, barang) => {
@@ -168,16 +195,16 @@ export default function Barang() {
         onConfirm={async () => {
           try {
             await deleteHargaSpesial(id);
-            showToast(`Berhasil menghapus harga spesial`, 'success');
+            showToast(`Berhasil menghapus harga spesial`, "success");
             fetchDataBarang();
           } catch (err) {
-            showToast(err.message, 'error');
+            showToast(err.message, "error");
           }
           setModalOpen(false);
           bukaModalHargaSpesial(barang);
         }}
         onCancel={() => setModalOpen(false)}
-      />
+      />,
     );
     setModalOpen(true);
   };
@@ -187,27 +214,39 @@ export default function Barang() {
       let hsData = await getHargaSpesial(barang.id);
 
       let showForm = false;
-      let jumlah = '';
-      let hargaTotal = '';
+      let jumlah = "";
+      let hargaTotal = "";
 
       const renderModalContent = () => (
         <div>
-          <h3 class="text-lg font-semibold mb-2 text-center text-blue-700">{barang.nama}</h3>
+          <h3 class="text-lg font-semibold mb-2 text-center text-blue-700">
+            {barang.nama}
+          </h3>
           <span class="block text-sm text-gray-700 mb-3">
-            Harga satuan: <span class="font-medium text-gray-900">{barang.harga}</span>
+            Harga satuan:{" "}
+            <span class="font-medium text-gray-900">{barang.harga}</span>
           </span>
 
           <div class="space-y-2 mb-4">
             {hsData.length === 0 ? (
               <p class="text-gray-500 text-center">Belum ada harga spesial</p>
             ) : (
-              hsData.map(hs => (
-                <div key={hs.id} class="flex items-center bg-gray-50 border rounded-lg px-3 py-2">
-                  <span class="font-medium text-gray-900">Beli {hs.jumlah_minimal}</span>
+              hsData.map((hs) => (
+                <div
+                  key={hs.id}
+                  class="flex items-center bg-gray-50 border rounded-lg px-3 py-2"
+                >
+                  <span class="font-medium text-gray-900">
+                    Beli {hs.jumlah_minimal}
+                  </span>
                   <span class="mx-1 text-gray-700">•</span>
-                  <span class="font-semibold text-blue-600">Rp {hs.harga_total}</span>
+                  <span class="font-semibold text-blue-600">
+                    Rp {hs.harga_total}
+                  </span>
                   <button
-                    onClick={()=>{handleHapusHargaSpesial(hs.id, barang)}}
+                    onClick={() => {
+                      handleHapusHargaSpesial(hs.id, barang);
+                    }}
                     class="ml-auto border border-red-500 text-red-600 bg-white hover:bg-red-50 px-2 py-0.5 rounded-full text-[11px] font-medium transition"
                   >
                     Hapus
@@ -233,26 +272,34 @@ export default function Barang() {
               <div class="grid grid-cols-2 gap-2 mb-4">
                 {/* Kolom 1 */}
                 <div class="flex flex-col">
-                  <label class="text-sm text-center font-medium mb-1">Jumlah Barang</label>
+                  <label class="text-sm text-center font-medium mb-1">
+                    Jumlah Barang
+                  </label>
                   <input
                     type="number"
                     placeholder="Jumlah Barang"
                     class="border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
                     value={jumlah}
-                    onInput={(e) => { jumlah = e.target.value; }}
+                    onInput={(e) => {
+                      jumlah = e.target.value;
+                    }}
                     min={2}
                   />
                 </div>
 
                 {/* Kolom 2 */}
                 <div class="flex flex-col">
-                  <label class="text-sm text-center font-medium mb-1">Harga Total</label>
+                  <label class="text-sm text-center font-medium mb-1">
+                    Harga Total
+                  </label>
                   <input
                     type="number"
                     placeholder="Harga Total"
                     class="border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
                     value={hargaTotal}
-                    onInput={(e) => { hargaTotal = e.target.value; }}
+                    onInput={(e) => {
+                      hargaTotal = e.target.value;
+                    }}
                     min={1000}
                   />
                 </div>
@@ -272,8 +319,8 @@ export default function Barang() {
                     });
                     hsData = await getHargaSpesial(barang.id);
                     showForm = false;
-                    jumlah = '';
-                    hargaTotal = '';
+                    jumlah = "";
+                    hargaTotal = "";
                     setModalContent(renderModalContent());
                     showToast("Harga spesial berhasil ditambahkan", "success");
                   } catch (err) {
@@ -287,7 +334,9 @@ export default function Barang() {
           )}
 
           <div class="flex justify-end mt-2">
-            <Button color="gray" onClick={() => setModalOpen(false)}>Tutup</Button>
+            <Button color="gray" onClick={() => setModalOpen(false)}>
+              Tutup
+            </Button>
           </div>
         </div>
       );
@@ -299,21 +348,16 @@ export default function Barang() {
     }
   };
 
-
-
   return (
     <div>
-      <h2 class="text-2xl font-bold  mb-6 text-blue-700 text-center">📦 Data Barang</h2>
+      <h2 class="text-2xl font-bold  mb-6 text-blue-700 text-center">
+        📦 Data Barang
+      </h2>
       {/* Container Utama */}
       <div class="flex flex-col gap-4 mb-4">
-
         {/* Baris 2: Tambah Barang + Pencarian */}
         <div class="flex items-center gap-2">
-          <Button
-            color="blue"
-            onClick={bukaFormTambah}
-            class="shrink-0"
-          >
+          <Button color="blue" onClick={bukaFormTambah} class="shrink-0">
             ➕ Tambah Barang
           </Button>
 
@@ -327,14 +371,19 @@ export default function Barang() {
         </div>
       </div>
 
-
       <Table columns={columns} data={filteredDataBarang} actions={actions} />
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)}>
         {modalContent}
       </Modal>
 
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }
