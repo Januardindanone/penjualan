@@ -14,8 +14,7 @@ class Barang
         ], [
             'nama[~]' => $search,
             'ORDER' => [
-                'nama' => 'ASC',
-                'id' => 'ASC',
+                'id' => 'DESC',
             ],
             'LIMIT' => [$offset, $limit],
         ]);

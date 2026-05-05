@@ -25,8 +25,11 @@ Flight::route('PUT /api/barang/@id', ['BarangController', 'update']);
 Flight::route('GET /api/harga-spesial/@id_barang', ['HargaSpesialController', 'index']);
 Flight::route('POST /api/harga-spesial/@id_barang', ['HargaSpesialController', 'store']);
 Flight::route('DELETE /api/harga-spesial/@id', ['HargaSpesialController', 'delete']);
-
-
+Flight::route('GET /api/pembeli', ['PembeliController', 'index']);
+Flight::route('POST /api/penjualan', ['PenjualanController', 'store']);
+Flight::route('GET /api/utang', ['UtangController', 'index']);
+Flight::route('POST /api/bayar-utang', ['UtangController', 'bayar']);
+Flight::route('GET /api/dashboard', ['DashboardController', 'index']);
 // ======================
 // ERROR HANDLER (opsional tapi bagus)
 // ======================
