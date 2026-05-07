@@ -4,17 +4,19 @@ class BarangController
 {
     public static function index()
     {
-        $offset = Flight::request()->query['offset'] ?? 0;
-        $limit = Flight::request()->query['limit'] ?? 25;
+        $offset = Flight::request()->query['offset'] ?? null;
+        $limit = Flight::request()->query['limit'] ?? null;
 
-        $barang = Barang::all((int) $offset, (int) $limit);
+        $barang = Barang::all(
+            $offset !== null ? (int) $offset : null,
+            $limit !== null ? (int) $limit : null,
+        );
 
         Flight::json([
             'status' => 'success',
             'data' => $barang,
         ]);
     }
-
     public static function store()
     {
         $data = Flight::request()->data->getData();

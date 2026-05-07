@@ -5,14 +5,14 @@ export function getHargaSpesial(id_barang) {
 }
 
 export function addHargaSpesial(id_barang, data) {
-  return request(`/harga-spesial/${id_barang}`, {
+  return request(`/create-harga-spesial/${id_barang}`, {
     method: "POST",
     body: JSON.stringify(data),
   });
 }
 
 export function deleteHargaSpesial(id) {
-  return request(`/harga-spesial/${id}`, {
-    method: "DELETE",
+  return request(`/delete-harga-spesial/${id}`, {
+    method: "POST",
   });
 }

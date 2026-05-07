@@ -1,11 +1,6 @@
 import request from "./apiClient";
 
-export function getPenjualan(filter = "keseluruhan") {
-  return request(`/penjualan?filter=${encodeURIComponent(filter)}`).then(
-    (res) => res.data || [],
-  );
-}
-
+// 🔥 CREATE TRANSAKSI (tetap)
 export function addPenjualan(data) {
   return request("/penjualan", {
     method: "POST",
@@ -13,8 +8,19 @@ export function addPenjualan(data) {
   });
 }
 
-export function getRingkasan(filter = "keseluruhan") {
-  return request(`/ringkasan?filter=${encodeURIComponent(filter)}`).then(
-    (res) => res.data || [],
-  );
+export function getDashboard(filter = "keseluruhan") {
+  return request(`/dashboard?filter=${encodeURIComponent(filter)}`)
+    .then((res) => {
+      // 🔥 AMBIL DATA YANG BENAR
+      return res?.data || {};
+    })
+    .catch((err) => {
+      console.error("ERROR DASHBOARD:", err);
+
+      return {
+        ringkasan: {},
+        penjualan: [],
+        insight: {},
+      };
+    });
 }

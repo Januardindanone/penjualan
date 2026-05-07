@@ -1,5 +1,5 @@
 import { useState, useEffect } from "preact/hooks";
-import { useRef } from "preact/hooks";
+
 import {
   getBarang,
   addBarang,
@@ -15,31 +15,83 @@ export function useBarang() {
 
   const LIMIT = 25;
 
-  // 🔥 ambil data (append, bukan replace)
+  // 🔥 ambil data pagination
   const fetchMore = async () => {
     if (loading || !hasMore) return;
 
     setLoading(true);
 
-    const data = await getBarang(offset, LIMIT);
+    try {
+      const data = await getBarang(offset, LIMIT);
 
-    if (data.length < LIMIT) {
-      setHasMore(false);
-    }
-    setDataBarang((prev) => {
-      const merged = [...prev, ...data];
-
-      const map = new Map();
-
-      for (const item of merged) {
-        map.set(item.id, item);
+      // tidak ada data lagi
+      if (data.length < LIMIT) {
+        setHasMore(false);
       }
 
-      return Array.from(map.values());
-    });
-    setOffset((prev) => prev + LIMIT);
+      // merge + hindari duplikat
+      setDataBarang((prev) => {
+        const merged = [...prev, ...data];
 
-    setLoading(false);
+        const map = new Map();
+
+        for (const item of merged) {
+          map.set(item.id, item);
+        }
+
+        return Array.from(map.values());
+      });
+
+      setOffset((prev) => prev + LIMIT);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 🔥 fuzzy search backend
+  const searchBarang = async (keyword) => {
+    const text = keyword.trim();
+
+    // kembali ke mode pagination normal
+    if (!text) {
+      setOffset(0);
+      setHasMore(true);
+      setDataBarang([]);
+
+      setLoading(true);
+
+      try {
+        const data = await getBarang(0, LIMIT);
+
+        setDataBarang(data);
+
+        if (data.length < LIMIT) {
+          setHasMore(false);
+        }
+
+        setOffset(LIMIT);
+      } finally {
+        setLoading(false);
+      }
+
+      return;
+    }
+
+    // reset state search
+    setOffset(0);
+    setHasMore(false);
+    setDataBarang([]);
+
+    setLoading(true);
+
+    try {
+      // 🔥 fuzzy search ke backend
+      const data = await getBarang(null, null, text);
+
+      setDataBarang(data);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // 🔥 load pertama
@@ -47,20 +99,32 @@ export function useBarang() {
     fetchMore();
   }, []);
 
-  // 🔥 reset (dipakai setelah tambah/update/hapus)
+  // 🔥 reset setelah CRUD
   const resetData = async () => {
     setOffset(0);
     setHasMore(true);
     setDataBarang([]);
 
-    // ambil ulang dari awal
-    const data = await getBarang(0, LIMIT);
+    setLoading(true);
 
-    setDataBarang(data);
-    setOffset(LIMIT);
+    try {
+      const data = await getBarang(0, LIMIT);
+
+      setDataBarang(data);
+
+      if (data.length < LIMIT) {
+        setHasMore(false);
+      }
+
+      setOffset(LIMIT);
+
+      window.dispatchEvent(new Event("refresh-barang"));
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // 🔥 CRUD tetap jalan
+  // 🔥 CRUD
   const tambah = async (formData) => {
     await addBarang(formData);
     await resetData();
@@ -75,9 +139,11 @@ export function useBarang() {
     await deleteBarang(id);
     await resetData();
   };
+
   return {
     dataBarang,
     fetchMore,
+    searchBarang,
     loading,
     hasMore,
     tambah,

@@ -1,17 +1,10 @@
 import { h } from "preact";
-import { useState, useEffect } from "preact/hooks";
+import { useState, useEffect, useMemo } from "preact/hooks";
+import Title from "../components/ui/Title";
 
-import Table from "../components/ui/Table";
+import { getDashboard } from "../services/penjualanService";
 
-import { getPenjualan, getRingkasan } from "../services/penjualanService";
-
-const filters = [
-  "Hari Ini",
-  "Kemarin",
-  "Minggu Ini",
-  "Bulan Ini",
-  "Keseluruhan",
-];
+const filters = ["Hari Ini", "7 Hari", "30 Hari", "Semua"];
 
 export default function Penjualan() {
   const [activeFilter, setActiveFilter] = useState("Hari Ini");
@@ -19,91 +12,201 @@ export default function Penjualan() {
   const [ringkasan, setRingkasan] = useState({
     total_transaksi: 0,
     total_penjualan: 0,
+    rata_rata: 0,
+    total_item: 0,
+  });
+  const [insight, setInsight] = useState({
+    terlaris: null,
+    kurang_laku: null,
   });
   const [loading, setLoading] = useState(true);
 
-  // Mapping nama filter ke query backend (sesuai model F3)
   const filterMap = {
     "Hari Ini": "hari-ini",
-    Kemarin: "kemarin",
-    "Minggu Ini": "minggu-ini",
-    "Bulan Ini": "bulan-ini",
-    Keseluruhan: "keseluruhan",
+    "7 Hari": "7-hari",
+    "30 Hari": "30-hari",
+    Semua: "keseluruhan",
   };
 
-  // Fetch data tiap kali filter berubah
   useEffect(() => {
     setLoading(true);
+
     const backendFilter = filterMap[activeFilter] || "keseluruhan";
 
-    // Ambil ringkasan
-    getRingkasan(backendFilter).then((res) => {
-      setRingkasan(res);
-    });
+    getDashboard(backendFilter)
+      .then((res) => {
+        const payload = res?.data?.data || res;
 
-    // Ambil data penjualan
-    getPenjualan(backendFilter).then((res) => {
-      setData(res);
-      setLoading(false);
-    });
+        setRingkasan(payload.ringkasan || {});
+        setData(Array.isArray(payload.penjualan) ? payload.penjualan : []);
+        setInsight(payload.insight || {});
+      })
+      .catch((err) => {
+        console.error(err);
+        setData([]);
+        setRingkasan({});
+        setInsight({});
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [activeFilter]);
 
-  // Kolom tabel
-  const columns = [
-    { key: "nama_barang", label: "Barang" },
-    {
-      key: "total_terjual",
-      label: "Jumlah Terjual",
-      render: (row) => <span class="text-center">{row.total_terjual}</span>,
-    },
-  ];
+  // 🔥 DERIVED
+  const totalItem = useMemo(() => {
+    if (ringkasan?.total_item) return ringkasan.total_item;
+    return data.reduce((a, b) => a + Number(b?.total_terjual || 0), 0);
+  }, [data, ringkasan]);
+
+  const avg = useMemo(() => {
+    if (ringkasan?.rata_rata) return ringkasan.rata_rata;
+    if (!ringkasan?.total_transaksi) return 0;
+
+    return Math.round(
+      (ringkasan.total_penjualan || 0) / (ringkasan.total_transaksi || 1),
+    );
+  }, [ringkasan]);
+
+  const sorted = [...data].sort(
+    (a, b) => (b.total_terjual || 0) - (a.total_terjual || 0),
+  );
+
+  const top = insight?.terlaris || sorted[0];
+  const least = insight?.kurang_laku || sorted[sorted.length - 1];
+
+  const max = sorted[0]?.total_terjual || 1;
 
   return (
-    <div class="min-h-screen">
-      <h2 class="text-2xl font-bold mb-6 text-center text-blue-700 drop-shadow-sm">
-        📊 Data Penjualan
-      </h2>
+    <div>
+      <Title>Dashboard Penjualan</Title>
 
-      {/* Filter */}
-      <div class="flex flex-wrap justify-center gap-3 mb-6">
-        {filters.map((f) => (
-          <button
-            class={`px-4 py-2 rounded-full font-medium transition transform hover:scale-105 ${
-              activeFilter === f
-                ? "bg-blue-600 text-white shadow-lg"
-                : "bg-white text-blue-600 border border-blue-300 hover:bg-blue-100"
-            }`}
-            onClick={() => setActiveFilter(f)}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      {/* Ringkasan */}
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-2xl p-5 shadow-md flex flex-col items-center transition transform hover:scale-105">
-          <div class="text-blue-600 text-3xl mb-2">🧾</div>
-          <div class="text-gray-500 text-sm">Transaksi</div>
-          <div class="text-blue-700 font-bold text-xl">
-            {ringkasan.total_transaksi}
-          </div>
+      <div class="px-4 py-4 space-y-5">
+        {/* FILTER */}
+        <div class="flex gap-2 overflow-x-auto">
+          {filters.map((f) => (
+            <button
+              key={f}
+              onClick={() => setActiveFilter(f)}
+              class={`px-4 py-2 rounded-full text-sm ${
+                activeFilter === f
+                  ? "bg-gray-900 text-white"
+                  : "bg-white text-gray-600 shadow"
+              }`}
+            >
+              {f}
+            </button>
+          ))}
         </div>
-        <div class="bg-white rounded-2xl p-5 shadow-md flex flex-col items-center transition transform hover:scale-105">
-          <div class="text-yellow-600 text-3xl mb-2">💰</div>
-          <div class="text-gray-500 text-sm">Penjualan</div>
-          <div class="text-yellow-700 font-bold text-xl">
-            Rp {ringkasan.total_penjualan?.toLocaleString()}
-          </div>
+
+        {/* SUMMARY */}
+        <div class="grid grid-cols-2 gap-3">
+          <Card
+            title="Penjualan"
+            value={`Rp ${num(ringkasan.total_penjualan)}`}
+            highlight
+          />
+          <Card title="Transaksi" value={num(ringkasan.total_transaksi)} />
+          <Card title="Rata-rata" value={`Rp ${num(avg)}`} />
+          <Card title="Item Terjual" value={num(totalItem)} />
+        </div>
+
+        {/* INSIGHT */}
+        <div class="grid grid-cols-2 gap-3">
+          <Insight
+            title="🔥 Terlaris"
+            name={top?.nama_barang}
+            value={top?.total_terjual}
+          />
+          <Insight
+            title="⚠️ Kurang Laku"
+            name={least?.nama_barang}
+            value={least?.total_terjual}
+          />
+        </div>
+
+        {/* DISTRIBUSI */}
+        <div class="bg-white rounded-xl p-4 shadow-sm">
+          <p class="text-sm font-semibold mb-3">Distribusi Penjualan</p>
+
+          {loading ? (
+            <p class="text-gray-400 text-sm">Memuat...</p>
+          ) : (
+            sorted.slice(0, 5).map((item) => {
+              const percent = ((item.total_terjual || 0) / max) * 100;
+
+              return (
+                <div class="mb-3">
+                  <div class="flex justify-between text-xs mb-1">
+                    <span>{item.nama_barang}</span>
+                    <span>{item.total_terjual}</span>
+                  </div>
+                  <div class="w-full h-2 bg-gray-100 rounded">
+                    <div
+                      class="h-2 bg-gray-900 rounded"
+                      style={{ width: percent + "%" }}
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* LIST */}
+        <div>
+          <p class="text-sm font-semibold mb-2">Semua Barang</p>
+
+          {loading ? (
+            <p class="text-gray-400 text-sm">Memuat...</p>
+          ) : data.length === 0 ? (
+            <p class="text-gray-400 text-sm">Tidak ada data</p>
+          ) : (
+            <div class="space-y-2">
+              {sorted.map((item, i) => (
+                <div class="bg-white rounded-xl p-3 shadow-sm flex justify-between">
+                  <div>
+                    <p class="text-sm">{item.nama_barang}</p>
+                    <p class="text-xs text-gray-400">#{i + 1}</p>
+                  </div>
+                  <p class="font-semibold">{item.total_terjual}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Tabel */}
-      {loading ? (
-        <div class="text-center text-gray-500">Memuat data...</div>
-      ) : (
-        <Table columns={columns} data={data} />
-      )}
+// UTIL
+function num(n) {
+  return Number(n ?? 0).toLocaleString();
+}
+
+// CARD
+function Card({ title, value, highlight }) {
+  return (
+    <div
+      class={`p-4 rounded-xl shadow-sm ${
+        highlight ? "bg-green-50" : "bg-white"
+      }`}
+    >
+      <p class="text-xs text-gray-400">{title}</p>
+      <p class={`text-lg font-bold ${highlight ? "text-green-600" : ""}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+// INSIGHT
+function Insight({ title, name, value }) {
+  return (
+    <div class="bg-white rounded-xl p-4 shadow-sm">
+      <p class="text-xs text-gray-400">{title}</p>
+      <p class="text-sm font-medium">{name || "-"}</p>
+      <p class="text-xs text-gray-500">{value ? `Terjual ${value}` : "-"}</p>
     </div>
   );
 }

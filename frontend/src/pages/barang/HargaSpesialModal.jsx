@@ -1,5 +1,4 @@
 import { useState, useEffect } from "preact/hooks";
-import Button from "../../components/ui/Button";
 
 import {
   getHargaSpesial,
@@ -40,18 +39,16 @@ export default function HargaSpesialModal({ barang, onClose }) {
   };
 
   return (
-    <div className="w-full max-w-md">
-      {/* 🔥 HEADER */}
-      <h3 className="text-xl font-bold mb-4 text-center text-blue-700">
-        Harga Spesial
-      </h3>
+    <div class="flex flex-col gap-3">
+      {/* HEADER */}
+      <div class="text-center">
+        <h3 class="text-sm font-semibold text-gray-800">{barang.nama}</h3>
+      </div>
 
-      <p className="text-center text-gray-600 mb-4">{barang.nama}</p>
-
-      {/* 🔥 LIST */}
-      <div className="space-y-2 mb-4 max-h-40 overflow-y-auto">
+      {/* LIST */}
+      <div class="space-y-2 max-h-40 overflow-y-auto">
         {data.length === 0 && (
-          <p className="text-sm text-gray-400 text-center">
+          <p class="text-xs text-gray-400 text-center py-3">
             Belum ada harga spesial
           </p>
         )}
@@ -59,33 +56,38 @@ export default function HargaSpesialModal({ barang, onClose }) {
         {data.map((item) => (
           <div
             key={item.id}
-            className="flex justify-between items-center border rounded-lg px-3 py-2 bg-gray-50"
+            class="flex justify-between items-center px-3 py-2 rounded-lg
+                   bg-white/60 backdrop-blur border border-blue-100"
           >
-            <span className="text-sm">
-              {item.jumlah_minimal} pcs →{" "}
-              <span className="font-semibold text-green-600">
+            <div class="text-xs text-gray-700">
+              <span class="font-medium">{item.jumlah_minimal} pcs</span>
+              <span class="mx-1 text-gray-400">→</span>
+              <span class="font-semibold text-blue-600">
                 Rp {item.harga_total}
               </span>
-            </span>
+            </div>
 
             <button
               onClick={() => handleDelete(item.id)}
-              className="text-red-500 text-xs hover:underline"
+              class="text-red-500 text-xs active:scale-90 transition"
             >
-              Hapus
+              ✕
             </button>
           </div>
         ))}
       </div>
 
-      {/* 🔥 INPUT */}
-      <div className="flex gap-2 mb-4">
+      {/* INPUT */}
+      <div class="flex gap-2">
         <input
           type="number"
           placeholder="Jumlah"
           value={jumlah}
           onInput={(e) => setJumlah(e.target.value)}
-          className="w-1/2 border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          class="w-1/2 px-3 py-2 rounded-lg 
+                 bg-white/60 backdrop-blur border border-blue-100
+                 focus:bg-white/80 focus:border-blue-400 focus:ring-1 focus:ring-blue-200
+                 outline-none text-sm"
         />
 
         <input
@@ -93,17 +95,32 @@ export default function HargaSpesialModal({ barang, onClose }) {
           placeholder="Harga total"
           value={harga}
           onInput={(e) => setHarga(e.target.value)}
-          className="w-1/2 border rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          class="w-1/2 px-3 py-2 rounded-lg 
+                 bg-white/60 backdrop-blur border border-blue-100
+                 focus:bg-white/80 focus:border-blue-400 focus:ring-1 focus:ring-blue-200
+                 outline-none text-sm"
         />
       </div>
 
-      {/* 🔥 BUTTON */}
-      <div className="flex justify-between">
-        <Button color="gray" onClick={onClose}>
+      {/* ACTION */}
+      <div class="flex justify-end gap-2 mt-2">
+        <button
+          onClick={onClose}
+          class="px-4 py-2 rounded-2xl text-sm 
+                 bg-gray-100 text-gray-600 border border-gray-200
+                 active:scale-95 transition"
+        >
           Tutup
-        </Button>
+        </button>
 
-        <Button onClick={handleAdd}>Tambah</Button>
+        <button
+          onClick={handleAdd}
+          class="px-4 py-2 rounded-2xl text-sm 
+                 bg-blue-100 text-blue-600 border border-blue-200
+                 active:scale-95 transition"
+        >
+          Tambah
+        </button>
       </div>
     </div>
   );

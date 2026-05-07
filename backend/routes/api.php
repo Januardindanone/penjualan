@@ -1,35 +1,36 @@
 <?php
 
-// ======================
-// TEST ROUTE
-// ======================
-Flight::route('/', function () {
-    echo 'API is running';
-});
+function protectedRoute($callback)
+{
+    return function (...$params) use ($callback) {
+        authMiddleware();
+        return call_user_func_array($callback, $params);
+    };
+}
 
-Flight::route('GET /api/test', function () {
-    Flight::json([
-        'status' => 'success',
-        'message' => 'API berjalan',
-    ]);
-});
+Flight::route('POST /api/login', ['AuthController', 'login']);
 
 
 // ======================
-// USER ROUTES (contoh)
+// PROTECTED ROUTES
 // ======================
-Flight::route('GET /api/barang', ['BarangController', 'index']);
-Flight::route('POST /api/barang', ['BarangController', 'store']);
-Flight::route('DELETE /api/barang/@id', ['BarangController', 'delete']);
-Flight::route('PUT /api/barang/@id', ['BarangController', 'update']);
-Flight::route('GET /api/harga-spesial/@id_barang', ['HargaSpesialController', 'index']);
-Flight::route('POST /api/harga-spesial/@id_barang', ['HargaSpesialController', 'store']);
-Flight::route('DELETE /api/harga-spesial/@id', ['HargaSpesialController', 'delete']);
-Flight::route('GET /api/pembeli', ['PembeliController', 'index']);
-Flight::route('POST /api/penjualan', ['PenjualanController', 'store']);
-Flight::route('GET /api/utang', ['UtangController', 'index']);
-Flight::route('POST /api/bayar-utang', ['UtangController', 'bayar']);
-Flight::route('GET /api/dashboard', ['DashboardController', 'index']);
+
+Flight::route('GET /api/barang', protectedRoute(['BarangController', 'index']));
+Flight::route('POST /api/barang', protectedRoute(['BarangController', 'store']));
+Flight::route('POST /api/update-barang/@id', protectedRoute(['BarangController', 'update']));
+Flight::route('POST /api/delete-barang/@id', protectedRoute(['BarangController', 'delete']));
+
+Flight::route('GET /api/harga-spesial/@id_barang', protectedRoute(['HargaSpesialController', 'index']));
+Flight::route('POST /api/create-harga-spesial/@id_barang', protectedRoute(['HargaSpesialController', 'store']));
+Flight::route('POST /api/delete-harga-spesial/@id', protectedRoute(['HargaSpesialController', 'delete']));
+
+Flight::route('GET /api/pembeli', protectedRoute(['PembeliController', 'index']));
+Flight::route('POST /api/penjualan', protectedRoute(['PenjualanController', 'store']));
+Flight::route('GET /api/utang', protectedRoute(['UtangController', 'index']));
+Flight::route('POST /api/bayar-utang', protectedRoute(['UtangController', 'bayar']));
+Flight::route('GET /api/dashboard', protectedRoute(['DashboardController', 'index']));
+
+
 // ======================
 // ERROR HANDLER (opsional tapi bagus)
 // ======================

@@ -2,23 +2,47 @@
 
 class Barang
 {
-    public static function all($offset = 0, $limit = 25)
+    public static function all($offset = null, $limit = null)
     {
         $db = Flight::get('db');
-        $search = $_GET['search'] ?? '';
 
-        return $db->select('barang', [
-            'id',
-            'nama',
-            'harga',
-        ], [
-            'nama[~]' => $search,
+        $search = trim($_GET['search'] ?? '');
+
+        $where = [
             'ORDER' => [
                 'id' => 'DESC',
             ],
-            'LIMIT' => [$offset, $limit],
-        ]);
+        ];
+
+        // FUZZY SEARCH
+        if ($search !== '') {
+
+            $search = strtolower($search);
+
+            // hapus spasi
+            $search = str_replace(' ', '', $search);
+
+            // grm -> %g%r%m%
+            $chars = preg_split('//u', $search, -1, PREG_SPLIT_NO_EMPTY);
+
+            $pattern = '%' . implode('%', $chars) . '%';
+
+            $where['nama[~]'] = $pattern;
+        }
+
+        // LIMIT
+        if ($limit !== null) {
+            $where['LIMIT'] = [$offset ?? 0, $limit];
+        }
+
+        $data = $db->select('barang', ['id', 'nama', 'harga'], $where);
+
+        return array_map(function ($item) {
+            $item['nama'] = strtoupper($item['nama']);
+            return $item;
+        }, $data);
     }
+
 
     public static function create($nama, $harga)
     {
