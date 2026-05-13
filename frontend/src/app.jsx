@@ -1,12 +1,12 @@
 import { useState } from "preact/hooks";
-import { useAuth } from "./hooks/useAuth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
-import Login from "./pages/Login";
+import Login from "./features/auth/pages/LoginPage";
 
-import TambahPenjualan from "./pages/tambah_penjualan/index";
-import Penjualan from "./pages/penjualan/index";
-import Utang from "./pages/utang/index";
-import Barang from "./pages/barang/index";
+import TambahPenjualan from "./features/tambah-penjualan/pages/TambahPenjualanPage";
+import Penjualan from "./features/penjualan/pages/PenjualanPage";
+import Utang from "./features/utang/pages/UtangPage";
+import Barang from "./features/barang/pages/BarangPage";
 
 import TabItem from "./components/ui/TabItem";
 import Loading from "./components/ui/Loading";
