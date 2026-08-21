@@ -1,46 +1,37 @@
-import { useState, useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
-import { getBarang } from "@/features/barang/services/barangService";
-
-export function useBarangSearch(dataBarang) {
+export function useBarangSearch(semuaBarang = [], dataBarang = []) {
   const [keyword, setKeyword] = useState("");
 
   const [dropdown, setDropdown] = useState([]);
 
-  const [dropdownLoading, setDropdownLoading] = useState(false);
-
   useEffect(() => {
-    const text = keyword.trim();
+    const text = keyword.trim().toLowerCase().replace(/\s/g, "");
 
+    // RESET
     if (!text) {
       setDropdown([]);
+
       return;
     }
 
-    if (text.length < 2) {
-      return;
-    }
+    // FILTER LOCAL
+    const filtered = semuaBarang.filter((item) => {
+      // SUDAH DIPILIH
+      const sudahAda = dataBarang.some((d) => d.id === item.id);
 
-    const timeout = setTimeout(async () => {
-      setDropdownLoading(true);
-
-      try {
-        const hasil = await getBarang(null, 10, text);
-
-        const filtered = hasil.filter(
-          (b) => !dataBarang.some((d) => d.id === b.id),
-        );
-
-        setDropdown(filtered);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setDropdownLoading(false);
+      if (sudahAda) {
+        return false;
       }
-    }, 300);
 
-    return () => clearTimeout(timeout);
-  }, [keyword, dataBarang]);
+      const nama = item.nama.toLowerCase().replace(/\s/g, "");
+
+      return nama.includes(text);
+    });
+
+    // BATASI 10
+    setDropdown(filtered.slice(0, 10));
+  }, [keyword, semuaBarang, dataBarang]);
 
   const resetSearch = () => {
     setKeyword("");
@@ -53,7 +44,6 @@ export function useBarangSearch(dataBarang) {
     setKeyword,
 
     dropdown,
-    dropdownLoading,
 
     resetSearch,
   };

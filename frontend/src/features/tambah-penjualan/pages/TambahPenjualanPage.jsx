@@ -1,5 +1,5 @@
-import Toast from "@/components/ui/Toast";
-import Title from "@/components/ui/Title";
+import Toast from "@/shared/components/ui/Toast";
+import Title from "@/shared/components/ui/Title";
 import { useTambahPenjualan } from "../hooks/useTambahPenjualan";
 
 import PembeliInput from "../components/PembeliInput";

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import mergeBarang from "../utils/mergeBarang";
 
@@ -7,155 +7,163 @@ import {
   addBarang,
   updateBarang,
   deleteBarang,
+  subscribeBarang,
 } from "../services/barangService";
 
-const LIMIT = 25;
-
 export function useBarang() {
+  // MASTER DATA
+  const [masterBarang, setMasterBarang] = useState([]);
+
+  // DISPLAY DATA
   const [dataBarang, setDataBarang] = useState([]);
-  const [offset, setOffset] = useState(0);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const [hasMore, setHasMore] = useState(true);
-
-  const [isSearching, setIsSearching] = useState(false);
-
-  // 🔥 reset mode pagination
-  const resetPagination = () => {
-    setOffset(0);
-    setHasMore(true);
-    setDataBarang([]);
-  };
-
-  // 🔥 reset mode search
-  const resetSearch = () => {
-    setOffset(0);
-    setHasMore(false);
-    setDataBarang([]);
-  };
-
-  // 🔥 pagination / infinite scroll
-  const fetchMore = async () => {
-    // jangan fetch saat search aktif
-    if (loading || !hasMore || isSearching) {
-      return;
-    }
-
+  // INITIAL LOAD
+  const loadBarang = async () => {
     setLoading(true);
 
     try {
-      const data = await getBarang(offset, LIMIT);
+      const data = await getBarang();
 
-      // data habis
-      if (data.length < LIMIT) {
-        setHasMore(false);
-      }
-
-      // merge tanpa duplikat
-      setDataBarang((prev) => mergeBarang(prev, data));
-
-      setOffset((prev) => prev + LIMIT);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 🔥 search barang
-  const searchBarang = async (keyword) => {
-    const text = keyword.trim();
-
-    // kembali ke mode pagination normal
-    if (!text) {
-      setIsSearching(false);
-
-      resetPagination();
-
-      return;
-    }
-
-    setIsSearching(true);
-
-    // search tidak pakai pagination
-    resetSearch();
-
-    setLoading(true);
-
-    try {
-      const data = await getBarang(null, null, text);
+      setMasterBarang(data);
 
       setDataBarang(data);
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  // 🔥 fetch awal saat mode normal
+  // LOAD FIRST TIME
   useEffect(() => {
-    if (!isSearching) {
-      fetchMore();
-    }
-  }, [isSearching]);
+    let unsubscribe = null;
+    let canceled = false;
 
-  // 🔥 refresh setelah CRUD
-  const refreshBarang = async () => {
-    setIsSearching(false);
+    loadBarang();
 
-    resetPagination();
-
-    setLoading(true);
-
-    try {
-      const data = await getBarang(0, LIMIT);
-
-      setDataBarang(data);
-
-      if (data.length < LIMIT) {
-        setHasMore(false);
+    subscribeBarang((data) => {
+      if (canceled) {
+        return;
       }
 
-      setOffset(LIMIT);
-
-      window.dispatchEvent(new Event("refresh-barang"));
-    } finally {
+      setMasterBarang(data);
+      setDataBarang(data);
       setLoading(false);
+    }).then((cleanup) => {
+      unsubscribe = cleanup;
+    });
+
+    return () => {
+      canceled = true;
+      unsubscribe?.();
+    };
+  }, []);
+
+  // LOCAL SEARCH
+  const searchBarang = (keyword = "") => {
+    const text = keyword.trim().toLowerCase().replace(/\s/g, "");
+
+    // RESET
+    if (!text) {
+      setDataBarang(masterBarang);
+
+      return;
+    }
+
+    const filtered = masterBarang.filter((item) => {
+      const nama = item.nama.toLowerCase().replace(/\s/g, "");
+
+      return nama.includes(text);
+    });
+
+    setDataBarang(filtered);
+  };
+
+  // APPLY DELTA
+  const applyDelta = (changes = []) => {
+    // VALIDASI
+    if (!changes.length) {
+      return;
+    }
+
+    // MERGE DATA
+    const merged = mergeBarang(masterBarang, changes);
+
+    // UPDATE STATE
+    setMasterBarang(merged);
+
+    setDataBarang(merged);
+  };
+
+  // CREATE
+  const tambah = async (formData) => {
+    try {
+      const res = await addBarang(formData);
+
+      if (!res?.item) {
+        return { success: false, error: "Gagal memproses data barang" };
+      }
+
+      applyDelta([res.item]);
+      return { success: true };
+    } catch (err) {
+      console.error(err);
+      return { success: false, error: err.message };
     }
   };
 
-  // 🔥 CRUD
-  const tambah = async (formData) => {
-    await addBarang(formData);
-
-    await refreshBarang();
-  };
-
+  // UPDATE
   const update = async (id, formData) => {
-    await updateBarang(id, formData);
+    try {
+      const res = await updateBarang(id, formData);
 
-    await refreshBarang();
+      if (!res?.item) {
+        return false;
+      }
+
+      applyDelta([res.item]);
+
+      return true;
+    } catch (err) {
+      console.error(err);
+
+      return false;
+    }
   };
 
+  // DELETE
   const hapus = async (id) => {
-    await deleteBarang(id);
+    try {
+      const res = await deleteBarang(id);
 
-    await refreshBarang();
+      if (!res?.item) {
+        return false;
+      }
+
+      applyDelta([res.item]);
+
+      return true;
+    } catch (err) {
+      console.error(err);
+
+      return false;
+    }
   };
 
   return {
     dataBarang,
+    masterBarang,
 
     loading,
-
-    hasMore,
-
-    fetchMore,
-
-    searchBarang,
 
     tambah,
 
     update,
 
     hapus,
+
+    searchBarang,
   };
 }

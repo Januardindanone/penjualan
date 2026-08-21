@@ -1,4 +1,4 @@
-import request from "@/shared/services/apiClient";
+import request from "@/shared/api/apiClient";
 
 export function getHargaSpesial(id_barang) {
   return request(`/harga-spesial/${id_barang}`).then((res) => res.data || []);

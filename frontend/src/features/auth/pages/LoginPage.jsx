@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { saveAuth } from "../services/authService";
-import request from "@/shared/services/apiClient";
+import request from "@/shared/api/apiClient";
 
 export default function Login({ onLoginSuccess }) {
   const [username, setUsername] = useState("");

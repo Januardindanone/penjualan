@@ -8,7 +8,7 @@ export default function DistribusiChart({ sorted, loading }) {
       {loading ? (
         <p class="text-gray-400 text-sm">Memuat...</p>
       ) : (
-        sorted.slice(0, 5).map((item) => {
+        sorted.map((item) => {
           const percent = (item.total_terjual / max) * 100;
 
           return (
@@ -17,7 +17,7 @@ export default function DistribusiChart({ sorted, loading }) {
                 <span>{item.nama_barang}</span>
                 <span>{item.total_terjual}</span>
               </div>
-              <div class="w-full h-2 bg-gray-100 rounded">
+              <div class="w-full h-1 bg-gray-100 rounded">
                 <div
                   class="h-2 bg-gray-900 rounded"
                   style={{ width: percent + "%" }}

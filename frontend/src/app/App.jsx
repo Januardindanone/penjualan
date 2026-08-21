@@ -1,20 +1,24 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
-import Login from "./features/auth/pages/LoginPage";
+import Login from "@/features/auth/pages/LoginPage";
 
-import TambahPenjualan from "./features/tambah-penjualan/pages/TambahPenjualanPage";
-import Penjualan from "./features/penjualan/pages/PenjualanPage";
-import Utang from "./features/utang/pages/UtangPage";
-import Barang from "./features/barang/pages/BarangPage";
+import TambahPenjualan from "@/features/tambah-penjualan/pages/TambahPenjualanPage";
+import Penjualan from "@/features/penjualan/pages/PenjualanPage";
+import Utang from "@/features/utang/pages/UtangPage";
+import Barang from "@/features/barang/pages/BarangPage";
 
-import TabItem from "./components/ui/TabItem";
-import Loading from "./components/ui/Loading";
+import TabItem from "@/shared/components/ui/TabItem";
+import Loading from "@/shared/components/ui/Loading";
+import { subscribeSyncStatus } from "@/shared/sync/syncStatus";
 
 export function App() {
   const [tab, setTab] = useState("tambahPenjualan");
+  const [syncStatus, setSyncStatus] = useState(null);
 
   const { user, isLogin, loading, logout } = useAuth();
+
+  useEffect(() => subscribeSyncStatus(setSyncStatus), []);
 
   // 🔥 LOADING GLOBAL
   if (loading) {
@@ -62,6 +66,16 @@ export function App() {
       <div className="flex justify-between items-center px-4 py-2 bg-white/80 backdrop-blur border-b border-gray-100">
         <div className="text-sm font-medium text-gray-700">
           Halo, {user?.nama || "User"}
+        </div>
+
+        <div className="text-[11px] text-gray-500">
+          {!syncStatus?.online
+            ? "Offline"
+            : syncStatus?.active
+              ? "Sync..."
+              : syncStatus?.error
+                ? "Sync error"
+                : "Synced"}
         </div>
 
         <button

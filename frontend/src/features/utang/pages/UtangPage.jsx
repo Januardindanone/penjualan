@@ -1,7 +1,7 @@
-import Modal from "@/components/ui/Modal";
-import Toast from "@/components/ui/Toast";
-import Title from "@/components/ui/Title";
-import Loading from "@/components/ui/Loading";
+import Modal from "@/shared/components/ui/Modal";
+import Toast from "@/shared/components/ui/Toast";
+import Title from "@/shared/components/ui/Title";
+import Loading from "@/shared/components/ui/Loading";
 import { useUtang } from "../hooks/useUtang";
 
 import UtangTable from "../components/UtangTable";

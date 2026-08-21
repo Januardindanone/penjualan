@@ -2,77 +2,198 @@
 
 class BarangController
 {
+    // FULL SNAPSHOT
     public static function index()
     {
-        $offset = Flight::request()->query['offset'] ?? null;
-        $limit = Flight::request()->query['limit'] ?? null;
-
-        $barang = Barang::all(
-            $offset !== null ? (int) $offset : null,
-            $limit !== null ? (int) $limit : null,
-        );
+        $barang = Barang::all();
 
         Flight::json([
             'status' => 'success',
+
             'data' => $barang,
         ]);
     }
-    public static function store()
-    {
-        $data = Flight::request()->data->getData();
 
-        if (empty($data['nama']) || empty($data['harga'])) {
-            Flight::halt(400, 'nama dan harga wajib diisi');
+    // DELTA SYNC
+    public static function sync()
+    {
+        $since = (int) (
+            Flight::request()
+                ->query['since']
+            ?? 0
+        );
+        $limit = min(
+            500,
+            max(
+                1,
+                (int) (
+                    Flight::request()
+                        ->query['limit']
+                    ?? 100
+                ),
+            ),
+        );
+
+        $items = Barang::sync($since, $limit);
+
+        $latestRevision = $since;
+
+        if (!empty($items)) {
+
+            $latestRevision = max(
+                array_column(
+                    $items,
+                    'revision',
+                ),
+            );
         }
-        $id = Barang::create($data['nama'], $data['harga']);
+
         Flight::json([
             'status' => 'success',
-            'id' => $id,
+
+            'latest_revision'
+                => $latestRevision,
+
+            'data' => $items,
         ]);
     }
-    public static function delete($id)
+
+    public static function syncPull()
     {
-        $result = Barang::delete($id);
+        $data = Flight::request()
+            ->data
+            ->getData();
+        $checkpoint = $data['checkpoint'] ?? null;
+        $limit = min(500, max(1, (int) ($data['batchSize'] ?? 100)));
+        $result = Barang::syncByCheckpoint($checkpoint, $limit);
 
-        if (!$result) {
-            Flight::json([
-                'status' => 'failed',
-                'message' => 'Barang tidak ditemukan',
-            ], 404);
-            return;
-        }
-
-        Flight::json([
-            'status' => 'success',
-            'message' => 'Barang berhasil dihapus',
-        ]);
+        Flight::json($result);
     }
-    public static function update($id)
-    {
-        $data = Flight::request()->data->getData();
 
-        // validasi
-        if (empty($data['nama']) || empty($data['harga'])) {
+    public static function syncPush()
+    {
+        $rows = Flight::request()
+            ->data
+            ->getData();
+
+        if (!is_array($rows)) {
             Flight::json([
                 'status' => 'error',
-                'message' => 'nama dan harga wajib diisi',
+                'message' => 'Payload sync tidak valid',
             ], 400);
             return;
         }
 
-        $result = Barang::update($id, $data['nama'], $data['harga']);
+        $conflicts = Barang::pushChanges($rows);
 
-        if (!$result) {
+        Flight::json($conflicts);
+    }
+
+    // CREATE
+    public static function store()
+    {
+        try {
+            $data = Flight::request()
+                ->data
+                ->getData();
+
+            $nama = RequestValidator::requiredString($data['nama'] ?? '', 'nama');
+            $harga = RequestValidator::positiveNumber($data['harga'] ?? null, 'harga');
+
+            $item = Barang::create(
+                $nama,
+                $harga,
+            );
+
+            Flight::json([
+                'status' => 'success',
+
+                'item' => $item,
+            ]);
+        } catch (InvalidArgumentException $e) {
             Flight::json([
                 'status' => 'error',
-                'message' => 'Barang tidak ditemukan',
+                'message' => $e->getMessage(),
+            ], 400);
+            return;
+        }
+    }
+
+    // UPDATE
+    public static function update($id)
+    {
+        try {
+            $id = RequestValidator::positiveInt($id, 'id barang');
+            $data = Flight::request()
+                ->data
+                ->getData();
+
+            $nama = RequestValidator::requiredString($data['nama'] ?? '', 'nama');
+            $harga = RequestValidator::positiveNumber($data['harga'] ?? null, 'harga');
+
+            $item = Barang::update(
+                $id,
+                $nama,
+                $harga,
+            );
+        } catch (InvalidArgumentException $e) {
+            Flight::json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 400);
+            return;
+        }
+
+        if (!$item) {
+
+            Flight::json([
+                'status' => 'error',
+
+                'message'
+                    => 'Barang tidak ditemukan',
             ], 404);
+
             return;
         }
 
         Flight::json([
             'status' => 'success',
-            'message' => 'Barang berhasil diupdate',
+
+            'item' => $item,
+        ]);
+    }
+
+    // DELETE
+    public static function delete($id)
+    {
+        try {
+            $id = RequestValidator::positiveInt($id, 'id barang');
+        } catch (InvalidArgumentException $e) {
+            Flight::json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 400);
+            return;
+        }
+
+        $item = Barang::delete($id);
+
+        if (!$item) {
+
+            Flight::json([
+                'status' => 'error',
+
+                'message'
+                    => 'Barang tidak ditemukan',
+            ], 404);
+
+            return;
+        }
+
+        Flight::json([
+            'status' => 'success',
+
+            'item' => $item,
         ]);
     }
 }

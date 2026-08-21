@@ -1,5 +1,7 @@
+import { useRef } from "preact/hooks";
 import { addPenjualan } from "@/features/penjualan/services/penjualanService";
 import { getUser } from "@/features/auth/services/authService";
+import { makeLocalId } from "@/shared/utils/id";
 import { emit } from "@/shared/utils/eventBus";
 export function useSimpanPenjualan({
   dataBarang,
@@ -20,7 +22,13 @@ export function useSimpanPenjualan({
   setUtang,
   setJumlahBayar,
 }) {
+  const savingRef = useRef(false);
+
   const simpanPenjualan = async () => {
+    if (savingRef.current) {
+      return;
+    }
+
     if (dataBarang.length === 0 && !barangAktif) {
       showToast("Tambahkan minimal 1 barang!", "error");
       return;
@@ -30,7 +38,7 @@ export function useSimpanPenjualan({
       ...(barangAktif
         ? [
             {
-              id: barangAktif.id,
+              id: barangAktif.server_id || barangAktif.id,
               nama: barangAktif.nama,
               harga: hargaSatuan,
               jumlah,
@@ -38,7 +46,15 @@ export function useSimpanPenjualan({
             },
           ]
         : []),
-    ];
+    ].map((item) => ({
+      ...item,
+      id: item.server_id || item.id,
+    }));
+
+    if (items.some((item) => String(item.id).startsWith("barang-"))) {
+      showToast("Ada barang yang belum tersinkron. Coba lagi setelah sync selesai.", "error");
+      return;
+    }
     const payload = {
       id_user: getUser()?.id || null,
       nama_pembeli: namaPembeli || null,
@@ -47,8 +63,10 @@ export function useSimpanPenjualan({
       total: totalKeseluruhan,
       utang,
       jumlah_bayar: utang ? Number(jumlahBayar || 0) : totalKeseluruhan,
+      client_request_id: makeLocalId("sale"),
     };
     try {
+      savingRef.current = true;
       const res = await addPenjualan(payload);
       if (res.status === "success") {
         showToast("Berhasil menyimpan penjualan!", "success");
@@ -66,6 +84,8 @@ export function useSimpanPenjualan({
     } catch (err) {
       console.error(err);
       showToast("Terjadi kesalahan saat menyimpan!", "error");
+    } finally {
+      savingRef.current = false;
     }
   };
   return {

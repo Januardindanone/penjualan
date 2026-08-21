@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "preact/hooks";
 import { getBarang } from "@/features/barang/services/barangService";
+import { useBarang } from "@/features/barang/hooks/useBarang";
 import { useToast } from "@/shared/hooks/useToast";
 import { listen } from "@/shared/utils/eventBus";
 import { useBarangAktif } from "./useBarangAktif";
@@ -10,9 +11,9 @@ import { useSimpanPenjualan } from "./useSimpanPenjualan";
 export function useTambahPenjualan() {
   const [utang, setUtang] = useState(false);
   const [jumlahBayar, setJumlahBayar] = useState("");
-  const [barangList, setBarangList] = useState([]);
   const inputRef = useRef();
   const { toast, showToast, hideToast } = useToast();
+  const { masterBarang } = useBarang();
   const {
     barangAktif,
     setBarangAktif,
@@ -42,19 +43,7 @@ export function useTambahPenjualan() {
     resetPembeli,
   } = usePembeli();
   const { keyword, setKeyword, dropdown, dropdownLoading, resetSearch } =
-    useBarangSearch(dataBarang);
-  const loadBarang = async () => {
-    try {
-      const data = await getBarang();
-      setBarangList(data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-  useEffect(() => {
-    loadBarang();
-    return listen("refresh-barang", loadBarang);
-  }, []);
+    useBarangSearch(masterBarang, dataBarang);
   const focusInput = () => {
     setTimeout(() => {
       inputRef.current?.focus();
@@ -64,6 +53,7 @@ export function useTambahPenjualan() {
     if (!barangAktif) return;
     tambahKeKeranjang({
       id: barangAktif.id,
+      server_id: barangAktif.server_id,
       nama: barangAktif.nama,
       harga: hargaSatuan,
       jumlah,

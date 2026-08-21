@@ -21,7 +21,7 @@ export function useBarangAktif() {
     setJumlah(1);
 
     try {
-      const res = await getHargaSpesial(item.id);
+      const res = await getHargaSpesial(item.server_id || item.id);
 
       setHargaSpesial(res);
     } catch {

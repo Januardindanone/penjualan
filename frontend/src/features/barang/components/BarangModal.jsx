@@ -41,9 +41,14 @@ export default function BarangModal({
           {modal === "add" && (
             <BarangForm
               onSubmit={async (data) => {
-                await tambah(data);
-                showToast("Berhasil tambah", "success");
-                setModal(null);
+                const res = await tambah(data);
+
+                if (res.success) {
+                  showToast("Berhasil tambah barang", "success");
+                  setModal(null);
+                } else {
+                  showToast(res.error || "Gagal tambah barang", "error");
+                }
               }}
               onClose={() => setModal(null)}
             />
@@ -53,9 +58,14 @@ export default function BarangModal({
             <BarangForm
               initial={modal.item}
               onSubmit={async (data) => {
-                await update(modal.item.id, data);
-                showToast("Berhasil update", "success");
-                setModal(null);
+                const success = await update(modal.item.id, data);
+
+                if (success) {
+                  showToast("Berhasil update", "success");
+                  setModal(null);
+                } else {
+                  showToast("Gagal update barang", "error");
+                }
               }}
               onClose={() => setModal(null)}
             />

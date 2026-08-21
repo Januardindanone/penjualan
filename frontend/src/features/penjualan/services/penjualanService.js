@@ -1,4 +1,4 @@
-import request from "@/shared/services/apiClient";
+import request from "@/shared/api/apiClient";
 
 export function addPenjualan(data) {
   return request("/penjualan", {

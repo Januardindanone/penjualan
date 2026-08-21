@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import Loading from "@/components/ui/Loading";
+import Loading from "@/shared/components/ui/Loading";
 
 export default function BarangContent({
   data,

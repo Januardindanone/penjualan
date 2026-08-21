@@ -1,57 +1,71 @@
-import { h } from "preact";
 import { useState, useMemo } from "preact/hooks";
-import Title from "@/components/ui/Title";
-import Loading from "@/components/ui/Loading";
-import useDashboard from "../hooks/usePenjualan";
+
+import Title from "@/shared/components/ui/Title";
+import Loading from "@/shared/components/ui/Loading";
+
+import useDashboard from "../hooks/useDashboard";
+
 import FilterBar from "../components/FilterBar";
 import SummaryCards from "../components/SummaryCards";
 import InsightCards from "../components/InsightCards";
 import DistribusiChart from "../components/DistribusiChart";
-import PenjualanList from "../components/PenjualanList";
-
-const filters = ["Hari Ini", "7 Hari", "30 Hari", "Semua"];
+import { DASHBOARD_FILTERS } from "../constants/dashboardFilter";
 
 export default function Penjualan() {
   const [activeFilter, setActiveFilter] = useState("Hari Ini");
 
-  const { data, ringkasan, insight, loading } = useDashboard(activeFilter);
+  const { top, penjualan, ringkasan, insight, loading } =
+    useDashboard(activeFilter);
 
-  const sorted = [...data].sort((a, b) => b.total_terjual - a.total_terjual);
+  const sorted = useMemo(() => {
+    return [...penjualan].sort((a, b) => b.total_terjual - a.total_terjual);
+  }, [penjualan]);
 
-  const totalItem = useMemo(
-    () => data.reduce((a, b) => a + Number(b.total_terjual || 0), 0),
-    [data],
-  );
+  const totalItem = useMemo(() => {
+    return penjualan.reduce(
+      (total, item) => total + Number(item.total_terjual || 0),
+      0,
+    );
+  }, [penjualan]);
 
   const avg = useMemo(() => {
-    if (!ringkasan.total_transaksi) return 0;
+    if (!ringkasan.total_transaksi) {
+      return 0;
+    }
+
     return Math.round(ringkasan.total_penjualan / ringkasan.total_transaksi);
   }, [ringkasan]);
 
-  const top = insight?.terlaris || sorted[0];
-  const least = insight?.kurang_laku || sorted[sorted.length - 1];
   return (
-    <div>
+    <div class="space-y-5">
       <Title>Dashboard Penjualan</Title>
 
       {loading ? (
         <Loading text="Memuat data penjualan..." />
       ) : (
-        <div class="space-y-5">
-          <FilterBar
-            filters={filters}
-            active={activeFilter}
-            onChange={setActiveFilter}
-          />
+        <>
+          <div
+            class="
+              bg-white
+              rounded-2xl
+              p-4
+              shadow-sm
+              border border-gray-100
+            "
+          >
+            <FilterBar
+              filters={DASHBOARD_FILTERS}
+              active={activeFilter}
+              onChange={setActiveFilter}
+            />
+          </div>
 
           <SummaryCards ringkasan={ringkasan} avg={avg} totalItem={totalItem} />
 
-          <InsightCards top={top} least={least} />
+          <InsightCards top={top} />
 
           <DistribusiChart sorted={sorted} />
-
-          <PenjualanList data={sorted} />
-        </div>
+        </>
       )}
     </div>
   );

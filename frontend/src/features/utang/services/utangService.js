@@ -1,4 +1,4 @@
-import request from "@/shared/services/apiClient";
+import request from "@/shared/api/apiClient";
 
 export function getUtang() {
   return request("/utang").then((res) => res.data || []);

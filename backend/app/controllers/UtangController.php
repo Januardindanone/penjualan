@@ -24,15 +24,20 @@ class UtangController
     public static function bayar()
     {
         $data = Flight::request()->data->getData();
+        $user = currentUser();
 
-        $id_penjualan = $data['id_penjualan'] ?? null;
-        $jumlah = $data['jumlah_bayar'] ?? 0;
-        $id_user = $data['id_user'] ?? 1; // fallback
+        try {
+            $id_penjualan = RequestValidator::positiveInt($data['id_penjualan'] ?? null, 'id_penjualan');
+            $jumlah = RequestValidator::positiveNumber($data['jumlah_bayar'] ?? null, 'jumlah_bayar');
+            $id_user = (int) ($user->user_id ?? 0);
 
-        if (!$id_penjualan || $jumlah <= 0) {
+            if (!$id_user) {
+                throw new InvalidArgumentException('User tidak valid');
+            }
+        } catch (InvalidArgumentException $e) {
             Flight::json([
                 'status' => 'error',
-                'message' => 'Data tidak valid',
+                'message' => $e->getMessage(),
             ], 400);
             return;
         }

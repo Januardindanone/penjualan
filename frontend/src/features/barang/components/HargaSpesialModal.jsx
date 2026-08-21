@@ -12,7 +12,7 @@ export default function HargaSpesialModal({ barang, onClose }) {
   const [harga, setHarga] = useState("");
 
   const fetchData = async () => {
-    const res = await getHargaSpesial(barang.id);
+    const res = await getHargaSpesial(barang.server_id || barang.id);
     setData(res);
   };
 
@@ -23,7 +23,7 @@ export default function HargaSpesialModal({ barang, onClose }) {
   const handleAdd = async () => {
     if (!jumlah || !harga) return;
 
-    await addHargaSpesial(barang.id, {
+    await addHargaSpesial(barang.server_id || barang.id, {
       jumlah_minimal: parseInt(jumlah),
       harga_total: parseInt(harga),
     });

@@ -53,6 +53,23 @@ class Utang
             $db->pdo->beginTransaction();
 
             // 🔥 insert pembayaran
+            $totalBayarSebelumnya = $db->sum('pembayaran_utang', 'jumlah_bayar', [
+                'id_penjualan' => $id_penjualan,
+            ]);
+
+            $totalUtang = $db->get('penjualan', 'total_harga', [
+                'id' => $id_penjualan,
+                'is_lunas' => 0,
+            ]);
+
+            if (!$totalUtang) {
+                throw new Exception('Utang tidak ditemukan atau sudah lunas');
+            }
+
+            if (($totalBayarSebelumnya + $jumlah) > $totalUtang) {
+                throw new Exception('Jumlah bayar melebihi sisa utang');
+            }
+
             $db->insert('pembayaran_utang', [
                 'id_penjualan' => $id_penjualan,
                 'id_user' => $id_user,
@@ -62,11 +79,6 @@ class Utang
             // 🔥 hitung total bayar
             $totalBayar = $db->sum('pembayaran_utang', 'jumlah_bayar', [
                 'id_penjualan' => $id_penjualan,
-            ]);
-
-            // 🔥 ambil total utang
-            $totalUtang = $db->get('penjualan', 'total_harga', [
-                'id' => $id_penjualan,
             ]);
 
             // 🔥 kalau lunas → update

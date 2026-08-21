@@ -9,6 +9,8 @@ function protectedRoute($callback)
 }
 
 Flight::route('POST /api/login', ['AuthController', 'login']);
+Flight::route('POST /api/refresh', ['AuthController', 'refresh']);
+Flight::route('POST /api/logout', ['AuthController', 'logout']);
 
 
 // ======================
@@ -16,6 +18,9 @@ Flight::route('POST /api/login', ['AuthController', 'login']);
 // ======================
 
 Flight::route('GET /api/barang', protectedRoute(['BarangController', 'index']));
+Flight::route('GET /api/barang/sync', protectedRoute(['BarangController', 'sync']));
+Flight::route('POST /api/barang/sync/pull', protectedRoute(['BarangController', 'syncPull']));
+Flight::route('POST /api/barang/sync/push', protectedRoute(['BarangController', 'syncPush']));
 Flight::route('POST /api/barang', protectedRoute(['BarangController', 'store']));
 Flight::route('POST /api/update-barang/@id', protectedRoute(['BarangController', 'update']));
 Flight::route('POST /api/delete-barang/@id', protectedRoute(['BarangController', 'delete']));

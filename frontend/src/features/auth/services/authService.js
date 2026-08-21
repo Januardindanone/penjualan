@@ -2,18 +2,48 @@ export function getToken() {
   return localStorage.getItem("token");
 }
 
+export function getRefreshToken() {
+  return localStorage.getItem("refresh_token");
+}
+
 export function getUser() {
   return JSON.parse(localStorage.getItem("user"));
 }
 
 export function saveAuth(data) {
   localStorage.setItem("token", data.token);
+  if (data.refresh_token) {
+    localStorage.setItem("refresh_token", data.refresh_token);
+  }
   localStorage.setItem("user", JSON.stringify(data.user));
 }
 
 export function logout() {
   localStorage.removeItem("token");
+  localStorage.removeItem("refresh_token");
   localStorage.removeItem("user");
+}
+
+export async function revokeRefreshToken() {
+  const refreshToken = getRefreshToken();
+
+  if (!refreshToken) {
+    return;
+  }
+
+  try {
+    await fetch(`${BASE_URL}/logout`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        refresh_token: refreshToken,
+      }),
+    });
+  } catch {
+    // Local logout must still succeed when offline.
+  }
 }
 
 // 🔥 decode JWT (tanpa library)
@@ -41,3 +71,4 @@ export function isTokenExpired(token) {
     return true;
   }
 }
+const BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8002/api";

@@ -4,6 +4,7 @@ import {
   getUser,
   logout as doLogout,
   isTokenExpired,
+  revokeRefreshToken,
 } from "../services/authService";
 
 export function useAuth() {
@@ -12,6 +13,7 @@ export function useAuth() {
   const [loading, setLoading] = useState(true); // 🔥 penting
 
   const handleLogout = () => {
+    revokeRefreshToken();
     doLogout();
     setUser(null);
     setIsLogin(false);
